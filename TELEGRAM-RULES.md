@@ -49,6 +49,7 @@
 - Make the bot an admin of the group, or switch its privacy mode off. Without that, the bot does not get normal group messages.
 - After a change of privacy mode, add the bot to the group again.
 - Keep a log of every message that the bot gets. A bot cannot read old messages in Telegram.
+- Log the original sender of every forwarded message. Without it, you cannot tell whose message it is.
 - Make sure the bot can read rich messages too.
 - If the team has 2 or more bots, switch on Bot-to-Bot Communication Mode for each bot in BotFather.
 - Stop reply loops between bots. Do not answer the same message twice, wait a few seconds between replies, and set a maximum number of replies.
