@@ -28,6 +28,17 @@ Give the rules file to the agent that runs your bot.
 
 Section 2 has one placeholder, `[your limit]`. Replace it with your own number.
 
+## Sample code
+
+[`teambot_ptb.py`](./teambot_ptb.py) is one program that does the fixed steps of the rules. It listens, keeps a log, checks a draft against the rules, and sends, edits and reacts.
+
+It needs Python 3.10 or newer and the `python-telegram-bot` library.
+
+```
+python3 -m pip install python-telegram-bot
+python3 teambot_ptb.py --help
+```
+
 ## License
 
 MIT

@@ -2,7 +2,7 @@
 """teambot_ptb.py - one program that does the fixed steps of the sheet "Telegram rules for a team bot".
 
 Built on the python-telegram-bot library. Install it first:  python3 -m pip install python-telegram-bot
-Needs Python 3.9 or newer. The typing status needs macOS or Linux.
+Needs Python 3.10 or newer. The typing status needs macOS or Linux.
 
 Token: put a line TELEGRAM_BOT_TOKEN=... in a file named .env (in the folder where you run the
 program, or next to the program), or pass --env FILE, or set the environment variable.
@@ -31,6 +31,9 @@ is not the newest one, takes the eyes off it, and refuses a second answer to the
 Options for every command: --env FILE, --state DIR (log and other state), --tz ZONE (for example Asia/Kolkata).
 """
 import argparse, asyncio, datetime, html, json, logging, os, re, signal, subprocess, sys, time
+
+if sys.version_info < (3, 10):
+    sys.exit("This program needs Python 3.10 or newer. The newest python-telegram-bot needs it too.")
 
 try:
     import telegram
