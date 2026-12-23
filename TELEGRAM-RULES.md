@@ -8,7 +8,6 @@
 - Use simple English: short sentences (at most 25 words), active voice, no idioms, no figurative words.
 - Use a vertical list for 2 or more items.
 - Give every follow-up a clock time: "next update at 05:00". Set a timer and keep the promise.
-- Use one time zone for everybody. Say which one in the pinned message.
 - Leave out internal names (job numbers, file names, hashes), unless the reader asked for them.
 - Write requests as "would you ...", not "could you ...". In a follow-up, start with the point: no greeting and no thanks first.
 - Call people by their real name, not by their username.
