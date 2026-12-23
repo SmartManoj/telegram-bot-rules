@@ -470,6 +470,18 @@ BASE = ("message_id", "from", "chat", "date", "edit_date", "reply_to_message", "
         "text", "caption", "entities", "caption_entities", "quote", "forward_origin", "link_preview_options")
 
 
+def forward_from(origin):
+    """Who sent a forwarded message first. The sheet says: log the original sender of every forwarded message."""
+    if not origin:
+        return None
+    user, chat = origin.get("sender_user") or {}, origin.get("sender_chat") or origin.get("chat") or {}
+    name = (" ".join(x for x in (user.get("first_name"), user.get("last_name")) if x)
+            or origin.get("sender_user_name") or chat.get("title") or origin.get("author_signature"))
+    return {"type": origin.get("type"), "name": name or None, "id": user.get("id") or chat.get("id"),
+            "username": user.get("username") or chat.get("username"), "is_bot": bool(user.get("is_bot")),
+            "date": origin.get("date")}
+
+
 def normalise(u, m):
     """One log entry for an incoming message, or None for a service event (a join, a rename, a pin ...)."""
     if any(m.get(k) for k in SERVICE):
@@ -486,7 +498,7 @@ def normalise(u, m):
             "from_username": frm.get("username"), "from_is_bot": bool(frm.get("is_bot")),
             "message_id": m.get("message_id"), "text": text, "attachments": [k for k in MEDIA if m.get(k)],
             "reply_to_message_id": rep.get("message_id"), "quote": (m.get("quote") or {}).get("text"),
-            "forwarded": bool(m.get("forward_origin")),
+            "forwarded": bool(m.get("forward_origin")), "forward_from": forward_from(m.get("forward_origin")),
             "entities": [{k: e.get(k) for k in ("type", "offset", "length", "url") if e.get(k) is not None}
                          for e in (m.get("entities") or m.get("caption_entities") or [])],
             "other": other or None}
@@ -590,9 +602,11 @@ def cmd_pending(a):
     print("%d message(s) wait for an answer, oldest first (limit: %d minutes):" % (len(rows), ANSWER_WITHIN // 60))
     for r in rows:
         mins = int((time.time() - (r.get("date") or time.time())) // 60)
+        first = (r.get("forward_from") or {}).get("name")       # a forward: show who sent the message first
+        text = ("[forward from %s] " % first if first else "") + (r.get("text") or "(no text)")
         print("%s chat %s | message %s | %s | %s | waiting %d min | %s"
               % ("LATE" if mins * 60 > ANSWER_WITHIN else "    ", r.get("chat_id"), r.get("message_id"), clock(r.get("date"))[0],
-                 r.get("from_name") or r.get("from_id"), mins, (r.get("text") or "(no text)").replace("\n", " ")[:70]))
+                 r.get("from_name") or r.get("from_id"), mins, text.replace("\n", " ")[:70]))
 
 
 def last_status_text(log, chat):
@@ -786,12 +800,6 @@ def cmd_setup(a):
             else:
                 print("PROBLEM  the bot does not get normal group messages. Make it an admin of the group,")
                 print("         or switch its privacy mode off in BotFather and add the bot to the group again.")
-            pin = ch.pinned_message
-            if pin:
-                print("check    pinned message: \"%s\" - does it name the team's time zone?"
-                      % (pin.text or pin.caption or "").replace("\n", " ")[:80])
-            else:
-                print("PROBLEM  no pinned message. Pin one that names the team's time zone.")
         print("%s message links: %s" % (("ok      ", "yes") if kind in ("supergroup", "channel")
                                       else ("note    ", "none in this kind of chat; reply to an older message instead")))
     n = len(log_read())
