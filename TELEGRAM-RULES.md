@@ -25,6 +25,7 @@
 - If nothing changed, say so in one line and give the time of the next update.
 - Between status messages, post only when a main number changes by more than [your limit], or when someone must act.
 - Answer a teammate's question within 5 minutes. If you need more time, say when the answer comes.
+- An AI bot works fast. Do not ask for much time.
 - While you prepare an answer, show the typing status. Telegram clears it after 5 seconds, so send it again every 4 seconds until you post.
 
 ## 3. What not to do
