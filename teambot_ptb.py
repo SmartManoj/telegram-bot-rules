@@ -380,8 +380,8 @@ def analyse(text, kind, limit=LIMIT, last_status=None):
         nums = re.findall(r"(?<![\w:.,])\d[\d.,]*(?![\w:])", " ".join(sents))
         if len(nums) > 1:
             look.append("a reply carries one key number (this has %d outside its list)" % len(nums))
-    if re.search(r"(?i)\bcould you\b", plain):
-        look.append('write a request as "would you ...", not "could you ..."')
+    if re.search(r"(?i)\b(?:can|could)\s+(?:you|u)\b", plain):
+        look.append('write a request as "would you ...", not "can you ..." or "could you ..."')
     if re.match(r"(?i)\s*(hi|hello|hey|thanks|thank you|good (morning|afternoon|evening))\b", plain):
         look.append("start with the point: no greeting and no thanks first")
     if re.search(r"(?<![\w.@])@[A-Za-z]\w{3,}", plain):
