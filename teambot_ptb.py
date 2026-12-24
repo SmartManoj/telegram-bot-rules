@@ -28,6 +28,11 @@ Kinds of post (--kind):
 
 send --to ID says which message the post answers. The program then quotes that message only when it
 is not the newest one, takes the eyes off it, and refuses a second answer to the same message.
+
+Chat command /sync: `listen` handles it. The program runs git pull in its own folder (the newest rules
+and program) and posts the result. It works only in a private chat with an admin: put the admin's
+Telegram user id in .env as TEAMBOT_ADMIN_ID=... (`listen` shows the id of a sender as from_id).
+
 Options for every command: --env FILE, --state DIR (log and other state), --tz ZONE (for example Asia/Kolkata).
 """
 import argparse, asyncio, datetime, html, json, logging, os, re, signal, subprocess, sys, time
@@ -510,6 +515,97 @@ def normalise(u, m):
             "other": other or None}
 
 
+# ---------------------------------------------------------------- the chat command /sync
+
+SYNC_RE = re.compile(r"(?i)/sync(?:@(\w+))?(?:\s|$)")
+RULES, PROGRAM = "TELEGRAM-RULES.md", os.path.basename(__file__)
+SYNC_ERRORS = (
+    (r"would be overwritten|commit your changes or stash", "local changes block the update"),
+    (r"not possible to fast-forward|diverg", "the local copy has commits of its own"),
+    (r"could not resolve host|unable to access|failed to connect|could not read from remote|no tracking information"
+     r"|does not appear to be a git repository|connection (?:timed out|refused|reset)", "git cannot reach the source of the rules"),
+)
+
+
+def sync_request(o, bot_username):
+    """None when the message is not the command /sync for this bot. Else "run", or the reason why the program refuses."""
+    m = SYNC_RE.match((o.get("text") or "").strip())
+    if not m or (m.group(1) and m.group(1).lower() != (bot_username or "").lower()):
+        return None
+    if o.get("edited"):
+        return "an edited message does not start a sync"
+    if not CFG.get("admins"):
+        return "no admin is set: put TEAMBOT_ADMIN_ID=<user id> in .env"
+    if o.get("chat_type") != "private" or o.get("from_id") not in CFG["admins"]:
+        return "the command works only in a private chat with the admin"
+    return "run"
+
+
+def git(args, folder, timeout=60):
+    """(exit code, output) of one git command. Git cannot ask for a password here, and the output shows none.
+    The exit code is None when git did not run to its end. The output then says why, in words for the chat."""
+    try:
+        p = subprocess.run(["git"] + args, cwd=folder, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout,
+                           stdin=subprocess.DEVNULL, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    except FileNotFoundError:
+        return None, "git is not installed"
+    except subprocess.TimeoutExpired:
+        return None, "git did not answer in %d seconds" % timeout
+    except OSError:
+        return None, "git did not start"
+    return p.returncode, re.sub(r"(://)[^/@\s]+@", r"\1", (p.stdout + "\n" + p.stderr).strip())
+
+
+def sync_now(folder):
+    """Get the newest rules and program: git pull in the folder of the program. It only moves forward (no merge).
+    Returns ok, changed (the files), and after a failure: detail (the reason, in words for the chat) and git (what git said)."""
+    code, old = git(["rev-parse", "HEAD"], folder)
+    if code != 0:
+        return {"ok": False, "changed": [], "git": old[:300],
+                "detail": old if code is None else "the folder of the program is not a copy from git"}
+    code, out = git(["pull", "--ff-only", "--no-rebase"], folder)
+    if code != 0:
+        why = out if code is None else next((w for rx, w in SYNC_ERRORS if re.search(rx, out, re.I)), "git pull gave an error")
+        return {"ok": False, "changed": [], "git": out[:300], "detail": why}
+    new = git(["rev-parse", "HEAD"], folder)[1]
+    changed = [] if new == old else [f for f in git(["diff", "--name-only", old, new], folder)[1].split("\n") if f]
+    return {"ok": True, "changed": changed, "from": old[:7], "to": new[:7]}
+
+
+def sync_reply(res):
+    """The post for the admin: short, and with no file names."""
+    if not res["ok"]:
+        return "Sync failed: %s." % res["detail"]
+    names = [os.path.basename(f) for f in res["changed"]]
+    if not names:
+        return "Sync done: no change."
+    what = " and ".join(w for w, f in (("the rules", RULES), ("the program", PROGRAM)) if f in names) or "other files"
+    return "Sync done: %s changed.%s" % (what, " The new program runs after the next start of the listener." if PROGRAM in names else "")
+
+
+async def sync_answer(o, bot, folder=None):
+    """The program answers /sync itself: it runs the sync and posts the result. Adds "sync" and "note" to the entry o."""
+    try:
+        await bot.send_chat_action(chat_id=o["chat_id"], action=ChatAction.TYPING)
+    except TelegramError:
+        pass                                              # a failed status must never block the answer
+    res = await asyncio.to_thread(sync_now, folder or os.path.dirname(os.path.abspath(__file__)))
+    text = sync_reply(res)
+    try:
+        sent = await bot.send_message(chat_id=o["chat_id"], text=text)
+        log_add({"dir": "out", "chat_id": o["chat_id"], "chat_type": o["chat_type"], "message_id": sent.message_id,
+                 "date": int(sent.date.timestamp()), "text": text, "kind": "reply", "answers": [o["message_id"]], "to_bot": False})
+        res["posted"] = text
+    except TelegramError as e:
+        res["posted"], res["post_error"] = None, clean(e)
+    names = [os.path.basename(f) for f in res["changed"]]
+    o["sync"] = res
+    o["note"] = (("the program answered this message itself: do not answer it." if res["posted"]
+                  else "the program could not post the result of the sync: tell the admin.")
+                 + (" The rules changed: read %s again." % RULES if RULES in names else "")
+                 + (" The program changed: start `listen` again to use it." if PROGRAM in names else ""))
+
+
 # ---------------------------------------------------------------- commands
 
 def cmd_listen(a):
@@ -536,7 +632,12 @@ def cmd_listen(a):
         if o is None:
             return
         log_add(dict(o))
-        if not o["from_is_bot"]:
+        want = sync_request(o, context.bot.username)
+        if want == "run":
+            await sync_answer(o, context.bot)             # /sync from the admin in a private chat: the program answers itself
+        elif want:
+            o["sync"] = {"ok": False, "detail": want}     # refused: the message goes on as a normal message
+        if want != "run" and not o["from_is_bot"]:
             try:
                 await context.bot.set_message_reaction(chat_id=o["chat_id"], message_id=o["message_id"],
                                                        reaction=[ReactionTypeEmoji(EYES)])
@@ -544,7 +645,7 @@ def cmd_listen(a):
             except TelegramError:
                 o["reacted"] = False
             o["typing"] = typing_start(o["chat_id"])
-        if o.get("date") and time.time() - o["date"] > ANSWER_WITHIN:
+        if want != "run" and o.get("date") and time.time() - o["date"] > ANSWER_WITHIN:
             o["late"] = "this message waited while the bot was offline: say so in one line, then answer the oldest question first"
         emit(o)
         if a.once:
@@ -812,6 +913,9 @@ def cmd_setup(a):
     print("%s log: %s (%d entries)%s" % ("ok      " if n else "note    ", state("log.jsonl"), n,
                                         "" if n else " - run `listen`; a bot cannot read old messages in Telegram"))
     print("         clock: %s %s%s" % (clock() + ("" if CFG.get("tz") else " (the computer's zone; pass --tz ZONE for the team's zone)",)))
+    admins = len(CFG.get("admins") or ())
+    print("%s chat command /sync: %s" % (("ok      ", "on for %d admin id(s), in a private chat only" % admins) if admins
+                                         else ("note    ", "off. Put TEAMBOT_ADMIN_ID=<user id> in .env (`listen` shows an id as from_id)")))
     print("by hand  Bot-to-Bot Communication Mode: a program cannot see it. With 2 or more bots, switch it on in BotFather.")
 
 
@@ -886,6 +990,7 @@ def main():
     CFG["token"], CFG["env_path"] = env.get("TELEGRAM_BOT_TOKEN"), env_path
     CFG["state"] = os.path.abspath(a.state or os.path.join(os.path.dirname(os.path.abspath(__file__)), "teambot_state"))
     os.makedirs(CFG["state"], exist_ok=True)
+    CFG["admins"] = {int(x) for x in re.findall(r"\d+", env.get("TEAMBOT_ADMIN_ID") or "")}   # who may send /sync
     zone = a.tz or env.get("TEAMBOT_TZ")
     if zone:
         import zoneinfo

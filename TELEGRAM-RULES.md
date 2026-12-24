@@ -58,3 +58,4 @@
 - Make sure the bot can read rich messages too.
 - If the team has 2 or more bots, switch on Bot-to-Bot Communication Mode for each bot in BotFather.
 - Stop reply loops between bots. Do not answer the same message twice, wait a few seconds between replies, and set a maximum number of replies.
+- Give the bot a `/sync` command that gets the newest rules and program. Accept it only in a private chat with the bot's admin (the person who runs the bot).

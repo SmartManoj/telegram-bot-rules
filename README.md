@@ -39,6 +39,18 @@ python3 -m pip install python-telegram-bot
 python3 teambot_ptb.py --help
 ```
 
+### The `/sync` command
+
+Send `/sync` to the bot. The listener then runs `git pull` in the folder of the program, so the bot has the newest rules and program. The bot answers with the result.
+
+The command works only in a private chat with the admin. Put the admin's Telegram user id in the `.env` file:
+
+```
+TEAMBOT_ADMIN_ID=123456789
+```
+
+The listener shows the id of each sender as `from_id`.
+
 ## License
 
 MIT
