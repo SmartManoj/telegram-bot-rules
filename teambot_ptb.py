@@ -347,6 +347,8 @@ def analyse(text, kind, limit=LIMIT, last_status=None):
     slash = sorted(set(re.findall(r"(?<![\w/:.])/[A-Za-z0-9_]{1,32}", plain)))
     if slash:
         must.append("%s can show as a bot command, and one tap sends it: put paths and commands in <code>" % ", ".join(slash))
+    if "\u2014" in plain:
+        must.append("the draft has an em dash: use a period, a comma, a colon or parentheses")
     sents, item_sents, n_items = split_sentences(plain)
     longest = 0
     for s in sents + item_sents:
@@ -382,6 +384,9 @@ def analyse(text, kind, limit=LIMIT, last_status=None):
             look.append("a reply carries one key number (this has %d outside its list)" % len(nums))
     if re.search(r"(?i)\b(?:can|could)\s+(?:you|u)\b", plain):
         look.append('write a request as "would you ...", not "can you ..." or "could you ..."')
+    if (re.search(r"(?i)\b(?:it(?:['\u2019]| i)s worth noting|generally speaking|happy to help|i(?:['\u2019]d| would) be happy to)\b", plain)
+            or re.match(r"(?i)\s*let me\b", plain)):
+        look.append('leave out hedges ("It\'s worth noting that") and filler openers ("Let me ...", "I\'d be happy to help")')
     if re.match(r"(?i)\s*(hi|hello|hey|thanks|thank you|good (morning|afternoon|evening))\b", plain):
         look.append("start with the point: no greeting and no thanks first")
     if re.search(r"(?<![\w.@])@[A-Za-z]\w{3,}", plain):
@@ -409,7 +414,8 @@ def report(rep, kind):
         print("look again  " + m)
     if not rep["must"] and not rep["look"]:
         print("OK: no rule broken that a program can check.")
-    print("Not checked by a program: answer first, active voice, idioms, the exact source, each number at its source.")
+    print('Not checked by a program: answer first, active voice, idioms, grammar, the comma before "and", "but" or "so", '
+          "the exact source, each number at its source.")
 
 
 def build(text, kind, edit_line=None):

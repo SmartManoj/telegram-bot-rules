@@ -6,6 +6,9 @@
 - Keep a reply short: 1 or 2 sentences, one key number.
 - For a long post, use a collapsible quote or a rich message (headings, lists, collapsible blocks).
 - Use simple English: short sentences (at most 25 words), active voice, no idioms, no figurative words.
+- Leave out hedges ("It's worth noting that", "Generally speaking") and filler openers ("Let me ...", "I'd be happy to help").
+- Do not use an em dash (—). Use a period, a comma, a colon or parentheses.
+- Put a comma before "and", "but" or "so" when the word joins two independent clauses: "The test failed, and the fix is ready."
 - Use a vertical list for 2 or more items.
 - Give every follow-up a clock time: "next update at 05:00". Set a timer and keep the promise.
 - Leave out internal names (job numbers, file names, hashes), unless the reader asked for them.
@@ -41,6 +44,7 @@
 - Read the clock before you write a time.
 - Read the newest messages first, from your own log. Do not ask for something that somebody already answered.
 - Check each number at its source right before the post.
+- Check the grammar of the draft. Fix what a grammar checker would mark.
 - If you find a mistake in an earlier post, correct it at once.
 - If you were offline and missed messages, say so in one line. Then answer the oldest question first.
 - After more than 24 hours offline, say that some messages may be lost.
