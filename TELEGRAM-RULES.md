@@ -35,7 +35,7 @@
 
 - Do not delete a message that someone may have seen. Edit a small mistake, or send a correction.
 - One exception: if a post shows a key or a password, delete it at once and change the key. A bot can delete a message only in the first 48 hours.
-- Telegram shows no "edited" label on a bot's message, and a bot cannot see if a message was read. So mark every edit with a last line: "Edited 07:42: what changed".
+- Telegram shows no "edited" label on a bot's message, and a bot cannot see if a message was read. So mark every edit with a last line: "Edited 07:42: what changed". Put a line break before it.
 - Do not repeat the same status.
 - Never post keys, passwords, tokens, email addresses, phone numbers, home addresses or account numbers.
 
