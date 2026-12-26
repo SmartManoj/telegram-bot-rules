@@ -21,7 +21,10 @@
 - A word that starts with / can show as a bot command anywhere in a message, and one tap sends it. Put paths and commands in code format.
 - Reply to a message (Telegram shows it as a quote) only when it is not the newest one. Answer the newest message as a normal post.
 - If a message needs no answer (a thank-you, "OK"), react with an emoji (for example 👍). Do not reply.
-- A message that is only "s" means "yes". If it answers your question or proposal, act on it. Do not ask what it means.
+- A teammate can send a message of only one character. Do not ask what it means:
+  - "s" means "yes". If it answers your question or proposal, act on it.
+  - "." as a reply means "look at this message again". If that message is yours or is for you, read it again. Then give the answer, do the step or make the text clear.
+  - "?" as a reply to your post means "explain this". As a reply to the person's own message, it means "I wait for an answer".
 
 ## 2. When to write
 
